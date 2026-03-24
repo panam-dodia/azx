@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panam × AZX — AI GTM Engineer</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;1,9..144,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080908;
+    --bg2: #0f110f;
+    --lime: #c4f135;
+    --lime-dim: #8aaa24;
+    --white: #f0f0ed;
+    --muted: #5a5e55;
+    --card: #111410;
+    --border: #1e221c;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'JetBrains Mono', monospace;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0.6;
+  }
+
+  /* ── GRID BACKGROUND ── */
+  .grid-bg {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 48px 48px;
+    opacity: 0.4;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── CURSOR DOT ── */
+  .cursor {
+    width: 8px; height: 8px;
+    background: var(--lime);
+    border-radius: 50%;
+    position: fixed;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: width 0.2s, height 0.2s, opacity 0.2s;
+    mix-blend-mode: screen;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 80px 60px 60px;
+    max-width: 1100px;
+  }
+
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.2em;
+    color: var(--lime);
+    text-transform: uppercase;
+    margin-bottom: 32px;
+    opacity: 0;
+    animation: fadeUp 0.6s ease 0.2s forwards;
+  }
+
+  .hero-name {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(56px, 8vw, 96px);
+    font-weight: 800;
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    color: var(--white);
+    opacity: 0;
+    animation: fadeUp 0.7s ease 0.35s forwards;
+  }
+
+  .hero-name span {
+    color: var(--lime);
+  }
+
+  .hero-tagline {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: clamp(18px, 2.5vw, 26px);
+    font-weight: 300;
+    color: var(--muted);
+    margin-top: 28px;
+    max-width: 620px;
+    line-height: 1.5;
+    opacity: 0;
+    animation: fadeUp 0.7s ease 0.5s forwards;
+  }
+
+  .hero-tagline strong {
+    color: var(--white);
+    font-style: normal;
+    font-weight: 300;
+  }
+
+  .hero-line {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, var(--lime) 0%, transparent 70%);
+    margin-top: 60px;
+    opacity: 0;
+    animation: fadeIn 1s ease 0.8s forwards;
+  }
+
+  /* ── TERMINAL BLOCK ── */
+  .terminal-wrap {
+    position: relative;
+    z-index: 1;
+    padding: 0 60px;
+    max-width: 1100px;
+    margin-top: 0;
+  }
+
+  .terminal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 32px 36px;
+    font-size: 13px;
+    line-height: 2;
+    overflow: hidden;
+  }
+
+  .t-bar {
+    display: flex;
+    gap: 7px;
+    margin-bottom: 24px;
+  }
+
+  .t-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+  }
+
+  .t-dot:nth-child(1) { background: #ff5f57; }
+  .t-dot:nth-child(2) { background: #febc2e; }
+  .t-dot:nth-child(3) { background: #28c840; }
+
+  .t-line { display: flex; gap: 12px; align-items: flex-start; opacity: 0; }
+  .t-line.show { animation: fadeIn 0.4s ease forwards; }
+
+  .prompt { color: var(--lime); flex-shrink: 0; }
+  .cmd { color: var(--white); }
+  .out { color: var(--muted); padding-left: 24px; }
+  .out.highlight { color: var(--lime-dim); }
+  .blink {
+    display: inline-block;
+    width: 8px; height: 14px;
+    background: var(--lime);
+    animation: blink 1s step-end infinite;
+    vertical-align: middle;
+    margin-left: 4px;
+  }
+
+  /* ── SECTION ── */
+  section {
+    position: relative;
+    z-index: 1;
+    padding: 100px 60px;
+    max-width: 1100px;
+  }
+
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--lime);
+    margin-bottom: 48px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+    max-width: 200px;
+  }
+
+  /* ── PILLARS ── */
+  .pillars {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+  }
+
+  .pillar {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 40px 32px;
+    transition: border-color 0.3s, transform 0.3s;
+    cursor: default;
+  }
+
+  .pillar:hover {
+    border-color: var(--lime);
+    transform: translateY(-4px);
+  }
+
+  .pillar-num {
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--lime);
+    margin-bottom: 20px;
+  }
+
+  .pillar-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--white);
+    margin-bottom: 16px;
+    line-height: 1.2;
+  }
+
+  .pillar-desc {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+
+  .pillar-desc strong { color: var(--white); }
+
+  /* ── PROOF GRID ── */
+  .proof-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+  }
+
+  .proof-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 36px 32px;
+    transition: border-color 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .proof-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 0;
+    background: var(--lime);
+    transition: height 0.4s ease;
+  }
+
+  .proof-card:hover::before { height: 100%; }
+  .proof-card:hover { border-color: var(--border); }
+
+  .proof-tag {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--lime);
+    margin-bottom: 16px;
+  }
+
+  .proof-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--white);
+    margin-bottom: 12px;
+    line-height: 1.3;
+  }
+
+  .proof-desc {
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.9;
+  }
+
+  .proof-desc strong { color: #9aaa80; }
+
+  /* ── STATS ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2px;
+    margin-top: 2px;
+  }
+
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 32px 28px;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 40px;
+    font-weight: 800;
+    color: var(--lime);
+    line-height: 1;
+    margin-bottom: 10px;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ── CLOSING ── */
+  .closing {
+    position: relative;
+    z-index: 1;
+    padding: 80px 60px 120px;
+    max-width: 1100px;
+    border-top: 1px solid var(--border);
+  }
+
+  .closing-headline {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(32px, 5vw, 56px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: 32px;
+  }
+
+  .closing-headline span { color: var(--lime); }
+
+  .closing-body {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 2;
+    max-width: 560px;
+    margin-bottom: 48px;
+  }
+
+  .closing-body strong { color: var(--white); }
+
+  .cta-row { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+
+  .cta-link {
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    padding: 14px 28px;
+    border: 1px solid var(--lime);
+    color: var(--bg);
+    background: var(--lime);
+    transition: background 0.2s, color 0.2s;
+    cursor: crosshair;
+  }
+
+  .cta-link:hover { background: transparent; color: var(--lime); }
+
+  .cta-plain {
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+
+  .cta-plain:hover { color: var(--white); }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  /* scroll reveal */
+  .reveal {
+    opacity: 0;
+    transform: translateY(32px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    .hero, section, .terminal-wrap, .closing { padding-left: 24px; padding-right: 24px; }
+    .pillars { grid-template-columns: 1fr; }
+    .proof-grid { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+<div class="cursor" id="cursor"></div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="eyebrow">Panam Shah — Application for AI GTM Engineer at AZX</div>
+  <h1 class="hero-name">I build<br><span>AI systems</span><br>that ship.</h1>
+  <p class="hero-tagline">
+    Not demos. Not prototypes that gather dust.<br>
+    <strong>Production systems</strong> handling real users, real data, real business outcomes —
+    built end-to-end by one person with a bias for action.
+  </p>
+  <div class="hero-line"></div>
+</div>
+
+<!-- TERMINAL -->
+<div class="terminal-wrap reveal">
+  <div class="terminal">
+    <div class="t-bar">
+      <div class="t-dot"></div>
+      <div class="t-dot"></div>
+      <div class="t-dot"></div>
+    </div>
+    <div class="t-line" id="t1"><span class="prompt">$</span><span class="cmd">panam --role gtm-ai-engineer --company azx</span></div>
+    <div class="t-line" id="t2"><span class="out">→ Loading candidate profile...</span></div>
+    <div class="t-line" id="t3"><span class="out highlight">✓ AI-native daily user: Claude Code, Cursor, Gemini, OpenAI APIs</span></div>
+    <div class="t-line" id="t4"><span class="out highlight">✓ Production automation: 30,000+ emails/month, multi-platform pipelines</span></div>
+    <div class="t-line" id="t5"><span class="out highlight">✓ Full-stack builder: RAG, voice agents, CRM tooling, cloud deployments</span></div>
+    <div class="t-line" id="t6"><span class="out highlight">✓ M.S. Artificial Intelligence, UNT — Dec 2025</span></div>
+    <div class="t-line" id="t7"><span class="out">→ Match score: <strong style="color: var(--lime)">HIGH</strong></span></div>
+    <div class="t-line" id="t8"><span class="prompt">$</span><span class="blink"></span></div>
+  </div>
+</div>
+
+<!-- PILLARS -->
+<section class="reveal">
+  <div class="section-label">Why I fit</div>
+  <div class="pillars">
+    <div class="pillar">
+      <div class="pillar-num">01 / AI-native</div>
+      <div class="pillar-title">AI tools aren't an experiment for me</div>
+      <div class="pillar-desc">
+        Claude Code and Cursor are how I work every day.
+        I've deployed <strong>LLM-powered automation</strong> to production: from Gmail AI that
+        cut unwanted email by 90% to voice agents scheduling real calendar events —
+        not toy apps, but systems under load.
+      </div>
+    </div>
+    <div class="pillar">
+      <div class="pillar-num">02 / Systems builder</div>
+      <div class="pillar-title">I design workflows end-to-end</div>
+      <div class="pillar-desc">
+        I've built <strong>full-stack GTM-adjacent infrastructure</strong>: automated hiring pipelines
+        with Gmail notifications, RAG-powered document intelligence,
+        and news monitoring systems parsing 55+ sources with entity extraction.
+        I connect tools, APIs, and data into systems that run themselves.
+      </div>
+    </div>
+    <div class="pillar">
+      <div class="pillar-num">03 / Fast shipper</div>
+      <div class="pillar-title">I go from whiteboard to deployed</div>
+      <div class="pillar-desc">
+        Multiple production systems shipped solo — each deployed on
+        <strong>Google Cloud Run or AWS</strong>, with auth, logging, and CI/CD in place.
+        Hackathon-to-production is a mode I operate in naturally.
+        Speed without sloppiness.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROOF OF WORK -->
+<section class="reveal" style="padding-top: 0;">
+  <div class="section-label">Proof of work</div>
+  <div class="proof-grid">
+    <div class="proof-card">
+      <div class="proof-tag">Automation · LLM · Email</div>
+      <div class="proof-title">Gmail AI Automation — Precognition Lab</div>
+      <div class="proof-desc">
+        Built a Google Apps Script add-on using <strong>GPT-3.5-Turbo</strong> that auto-classifies,
+        filters, and responds to emails. Pattern recognition via sender behavior analysis.
+        <strong>30,000+ emails/month</strong>, 90% reduction in noise, deployed across multiple accounts.
+        This is exactly the kind of system AZX's GTM stack needs.
+      </div>
+    </div>
+    <div class="proof-card">
+      <div class="proof-tag">RAG · Pipeline · Full-stack</div>
+      <div class="proof-title">Resume Screener — AI Hiring Pipeline</div>
+      <div class="proof-desc">
+        Full hiring workflow: <strong>PDF parsing → pgvector semantic search → Gemini scoring →
+        automated Gmail notifications</strong> (offer / interview / rejection). Deployed on
+        Google Cloud Run with Supabase. A microcosm of the sales enablement
+        tooling AZX wants to build.
+      </div>
+    </div>
+    <div class="proof-card">
+      <div class="proof-tag">News monitoring · NLP · Infra</div>
+      <div class="proof-title">AI News Intelligence Platform</div>
+      <div class="proof-desc">
+        Monitors <strong>10+ RSS feeds</strong>, uses spaCy NER + GPT-4 for topic detection
+        and cross-source pattern recognition. Processed 55+ articles with entity extraction.
+        Direct analog to prospect intelligence — tracking exec moves, job signals,
+        and industry news for AZX's ABM pipeline.
+      </div>
+    </div>
+    <div class="proof-card">
+      <div class="proof-tag">Voice · API · Calendar</div>
+      <div class="proof-title">Meeting Scheduling Voice Agent</div>
+      <div class="proof-desc">
+        Real-time voice assistant using <strong>Gemini 2.5 Flash Native Audio</strong> that
+        conducts natural conversations and creates events on Google Calendar via OAuth 2.0.
+        Bidirectional audio over WebSocket, deployed on Cloud Run with Docker.
+        Shows range: I build interfaces, not just backends.
+      </div>
+    </div>
+  </div>
+  <div class="stats-row">
+    <div class="stat">
+      <div class="stat-num">30K+</div>
+      <div class="stat-label">Emails automated / month</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">8+</div>
+      <div class="stat-label">Production AI systems shipped</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">3</div>
+      <div class="stat-label">Cloud platforms deployed on</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">1</div>
+      <div class="stat-label">Person. All of the above.</div>
+    </div>
+  </div>
+</section>
+
+<!-- CLOSING -->
+<div class="closing reveal">
+  <h2 class="closing-headline">
+    AZX needs someone who<br>
+    <span>builds the playbook.</span>
+  </h2>
+  <div class="closing-body">
+    I've never waited for one. At Precognition Lab, I identified the automation opportunity,
+    architected the system, and shipped it. At UNT, I took a novel research problem
+    with no prior art and produced a working dual-level SAE pipeline from scratch.
+    <br><br>
+    <strong>Mission-aligned work matters to me.</strong> Systems that create real efficiency for
+    people doing hard, important work — that's exactly what draws me to AZX.
+    I'm on F1 STEM OPT and authorized to work in the US now.
+  </div>
+  <div class="cta-row">
+    <a class="cta-link" href="mailto:panam@example.com">Let's talk</a>
+    <a class="cta-plain" href="https://linkedin.com/in/panamshah" target="_blank">LinkedIn →</a>
+  </div>
+</div>
+
+<script>
+  // Custom cursor
+  const cursor = document.getElementById('cursor');
+  document.addEventListener('mousemove', e => {
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top = e.clientY + 'px';
+  });
+
+  // Terminal animation
+  const lines = ['t1','t2','t3','t4','t5','t6','t7','t8'];
+  lines.forEach((id, i) => {
+    setTimeout(() => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('show');
+    }, 600 + i * 280);
+  });
+
+  // Scroll reveal
+  const revealEls = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('visible');
+      }
+    });
+  }, { threshold: 0.1 });
+
+  revealEls.forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
